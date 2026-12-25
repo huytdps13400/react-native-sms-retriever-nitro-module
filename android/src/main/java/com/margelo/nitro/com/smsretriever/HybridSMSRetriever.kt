@@ -86,11 +86,11 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                         handleSMSReceived(sms)
                         val otp = extractOTPFromSMS(sms)
                         if (otp.isNullOrBlank()) {
-                            Log.e(TAG, "Could not extract OTP from SMS: $sms")
+                            Log.e(TAG, "Could not extract OTP from SMS")
                             handleError(SMSErrorType.INVALID_SMS_FORMAT, "No valid OTP found in SMS")
                             return
                         }
-                        Log.d(TAG, "OTP extracted successfully: $otp")
+                        Log.d(TAG, "OTP extracted successfully")
                         handleSuccess(otp, fromBroadcast = true)
                     }
 
@@ -273,7 +273,6 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             return null
         }
 
-        Log.d(TAG, "Extracting OTP from SMS: $sms")
 
         val otpPatterns = listOf(
             "\\b\\d{4,6}\\b",
@@ -288,7 +287,6 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             if (match != null) {
                 val otp = match.groupValues.lastOrNull { it.matches("\\d{4,8}".toRegex()) }
                 if (!otp.isNullOrBlank()) {
-                    Log.d(TAG, "OTP found with pattern '$pattern': $otp")
                     return otp
                 }
             }
@@ -299,7 +297,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     }
 
     private fun handleSMSReceived(message: String) {
-        Log.d(TAG, "Full SMS received: $message")
+        Log.d(TAG, "Full SMS received")
         smsReceivedCallbacks.forEach { callback ->
             try {
                 callback(message)
@@ -310,7 +308,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     }
 
     private fun handleSuccess(otp: String, fromBroadcast: Boolean) {
-        Log.d(TAG, "SMS retrieval successful: $otp")
+        Log.d(TAG, "SMS retrieval successful")
 
         safeUnregister()
 

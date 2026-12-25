@@ -95,11 +95,11 @@ class SMSRetrieverModule(reactContext: ReactApplicationContext) : NativeSmsRetri
                         emitEventOnSMSReceived(sms)
                         val otp = extractOTPFromSMS(sms)
                         if (otp.isNullOrBlank()) {
-                            Log.e(TAG, "Could not extract OTP from SMS: $sms")
+                            Log.e(TAG, "Could not extract OTP from SMS")
                             handleError(SMSErrorType.INVALID_SMS_FORMAT, "No valid OTP found in SMS", unregister = true)
                             return
                         }
-                        Log.d(TAG, "OTP extracted successfully: $otp")
+                        Log.d(TAG, "OTP extracted successfully")
                         handleSuccess(otp, unregister = true)
                     }
 
@@ -298,7 +298,6 @@ class SMSRetrieverModule(reactContext: ReactApplicationContext) : NativeSmsRetri
             Log.w(TAG, "SMS is null or blank")
             return null
         }
-        Log.d(TAG, "Extracting OTP from SMS: $sms")
 
         val otpPatterns = listOf(
             "\\b\\d{4,6}\\b",
@@ -313,7 +312,6 @@ class SMSRetrieverModule(reactContext: ReactApplicationContext) : NativeSmsRetri
             if (match != null) {
                 val otp = match.groupValues.lastOrNull { it.matches("\\d{4,8}".toRegex()) }
                 if (!otp.isNullOrBlank()) {
-                    Log.d(TAG, "OTP found with pattern '$pattern': $otp")
                     return otp
                 }
             }
@@ -343,7 +341,7 @@ class SMSRetrieverModule(reactContext: ReactApplicationContext) : NativeSmsRetri
     }
 
     private fun handleSuccess(otp: String, unregister: Boolean) {
-        Log.d(TAG, "SMS retrieval successful: $otp")
+        Log.d(TAG, "SMS retrieval successful")
         if (unregister) safeUnregister()
         cleanup(all = true)
 

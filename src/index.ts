@@ -43,7 +43,13 @@ export interface UseSMSRetrieverReturn {
 export const useSMSRetriever = (
   options: UseSMSRetrieverOptions = {}
 ): UseSMSRetrieverReturn => {
-  const { timeoutMs = 30000, autoStart = true, onSuccess, onSMSReceived, onError } = options;
+  const {
+    timeoutMs = 30000,
+    autoStart = true,
+    onSuccess,
+    onSMSReceived,
+    onError,
+  } = options;
 
   // State
   const [appHash, setAppHash] = useState<string>('');
@@ -169,13 +175,11 @@ export const useSMSRetriever = (
       setIsListening(false);
       setError(null);
       onSuccess?.(otp);
-      console.log('SMS Code received via event:', otp);
     });
 
     const smsReceivedCleanup = smsRetriever.onSMSReceived((message: string) => {
       setSmsMessage(message);
       onSMSReceived?.(message);
-      console.log('Full SMS received via event:', message);
     });
 
     const errorCleanup = smsRetriever.onSMSError((smsError: SMSError) => {
