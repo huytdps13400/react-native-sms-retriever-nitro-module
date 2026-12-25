@@ -16,6 +16,7 @@ import com.margelo.nitro.com.smsretriever.HybridSMSRetrieverSpec
 import com.margelo.nitro.com.smsretriever.SMSError
 import com.margelo.nitro.com.smsretriever.SMSStatus
 import com.margelo.nitro.com.smsretriever.SMSErrorType
+import com.margelo.nitro.NitroModules
 import com.margelo.nitro.core.Promise
 import com.smsretriever.AppSignatureHelper
 
@@ -32,7 +33,9 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
 
     private val context: Context
         get() = applicationContext
-            ?: throw IllegalStateException("Context not initialized. Set HybridSMSRetriever.applicationContext in your Module/Application.")
+            // SMSRetrieverModule sets the field above, but React Native only creates it when JavaScript first asks for it.
+            ?: NitroModules.applicationContext?.applicationContext
+            ?: throw IllegalStateException("No application context yet: React Native has not started NitroModules.")
 
     private var isRegisteredField: Boolean = false
     private var isListeningField: Boolean = false
