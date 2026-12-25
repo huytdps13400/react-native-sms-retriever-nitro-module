@@ -62,6 +62,9 @@ export const useSMSRetriever = (
 
   // Refs for cleanup
   const isInitialized = useRef<boolean>(false);
+  const isStopped = useRef<boolean>(false);
+  const waiting = useRef<number>(0);
+  const hasAutoStarted = useRef<boolean>(false);
 
   // Platform check - SMS Retriever is Android-only
   const isAndroid = Platform.OS === 'android';
@@ -103,6 +106,7 @@ export const useSMSRetriever = (
   // Start SMS listening
   const startListening = useCallback(async (): Promise<string> => {
     try {
+      isStopped.current = false;
       setError(null);
       setIsListening(true);
 
@@ -110,7 +114,12 @@ export const useSMSRetriever = (
         throw new Error('SMS Retriever is only supported on Android');
       }
 
-      const otp = await smsRetriever.startListeningWithPromise(timeoutMs);
+      waiting.current += 1;
+      const otp = await smsRetriever
+        .startListeningWithPromise(timeoutMs)
+        .finally(() => {
+          waiting.current -= 1;
+        });
       setSmsCode(otp);
       setIsListening(false);
 
@@ -118,8 +127,11 @@ export const useSMSRetriever = (
 
       return otp;
     } catch (startError) {
-      console.error('Failed to start SMS listener:', startError);
-      setError(`SMS retrieval failed: ${startError}`);
+      // Stopping also ends the pending promise, and that is not an error to show.
+      if (!isStopped.current) {
+        console.error('Failed to start SMS listener:', startError);
+        setError(`SMS retrieval failed: ${startError}`);
+      }
       setIsListening(false);
       throw startError;
     }
@@ -128,6 +140,7 @@ export const useSMSRetriever = (
   // Stop SMS listening
   const stopListening = useCallback(() => {
     try {
+      isStopped.current = true;
       if (isAndroid) {
         smsRetriever.stopListening();
       }
@@ -168,9 +181,11 @@ export const useSMSRetriever = (
 
   // Setup event listeners
   useEffect(() => {
-    if (!isInitialized.current || !isAndroid) return;
+    if (isLoading || !isAndroid) return;
 
+    // While startListening waits, its promise delivers the code. This is for a message that arrives after the timeout.
     const smsCleanup = smsRetriever.onSMSRetrieved((otp: string) => {
+      if (waiting.current > 0) return;
       setSmsCode(otp);
       setIsListening(false);
       setError(null);
@@ -195,7 +210,7 @@ export const useSMSRetriever = (
       smsReceivedCleanup();
       errorCleanup();
     };
-  }, [onSuccess, onSMSReceived, onError, isAndroid]);
+  }, [isLoading, onSuccess, onSMSReceived, onError, isAndroid]);
 
   // Initialize on mount
   useEffect(() => {
@@ -208,10 +223,12 @@ export const useSMSRetriever = (
 
   // Auto-start if enabled
   useEffect(() => {
-    if (autoStart && isInitialized.current && !isListening && !error) {
-      startListening().catch(console.error);
+    if (autoStart && !isLoading && !error && !hasAutoStarted.current) {
+      hasAutoStarted.current = true;
+      // startListening has already reported the failure in `error`.
+      startListening().catch(() => {});
     }
-  }, [autoStart, isListening, error, startListening]);
+  }, [autoStart, isLoading, error, startListening]);
 
   // Computed values
   const isReady = isInitialized.current && !isLoading && !error;

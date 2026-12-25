@@ -46,7 +46,7 @@ export const TurboModuleSMSRetriever: TurboModuleSMSRetrieverInterface = {
   onSMSRetrieved: (callback: (otp: string) => void) => {
     const subscription = eventEmitter.addListener(
       'onSMSRetrieved',
-      callback as any
+      (event: any) => callback(event.otp)
     );
     return () => subscription.remove();
   },
@@ -54,7 +54,7 @@ export const TurboModuleSMSRetriever: TurboModuleSMSRetrieverInterface = {
   onSMSReceived: (callback: (message: string) => void) => {
     const subscription = eventEmitter.addListener(
       'onSMSReceived',
-      callback as any
+      (event: any) => callback(event.message)
     );
     return () => subscription.remove();
   },

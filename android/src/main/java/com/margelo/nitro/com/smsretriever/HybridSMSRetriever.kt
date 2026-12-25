@@ -44,6 +44,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     private var hardStopHandler: Handler? = null
     private var hardStopRunnable: Runnable? = null
     private var retryCountField: Int = 0
+    private var pendingPromise: Promise<String>? = null
 
     private val smsCallbacks = mutableListOf<(String) -> Unit>()
     private val smsReceivedCallbacks = mutableListOf<(String) -> Unit>()
@@ -181,6 +182,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         }
 
         retryCountField = 0
+        pendingPromise = promise
         Log.d(TAG, "Starting SMS listener with promise support...")
 
         try {
@@ -192,17 +194,17 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 registerBroadcastReceiver()
                 isListeningField = true
                 setupHardStopWindow()
-                setupTimeoutWithPromise(uiTimeout, promise)
+                setupPromiseTimeout(uiTimeout)
                 Log.d(TAG, "SMS listener is now active and waiting for SMS...")
             }
 
             task.addOnFailureListener { exception ->
                 Log.e(TAG, "Failed to start SMS Retriever: ${exception.message}", exception)
-                promise.reject(exception)
+                settlePromise { it.reject(exception) }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Exception starting SMS listener", e)
-            promise.reject(e)
+            settlePromise { it.reject(e) }
         }
 
         return promise
@@ -223,6 +225,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             Log.e(TAG, "Error unregistering SMS BroadcastReceiver", e)
         } finally {
             cleanup()
+            settlePromise { it.reject(Exception("SMS listener was stopped")) }
             Log.d(TAG, "SMS listener stopped")
         }
     }
@@ -324,6 +327,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 Log.e(TAG, "Error in SMS callback", e)
             }
         }
+        settlePromise { it.resolve(otp) }
     }
 
     private fun handleError(errorType: SMSErrorType, message: String) {
@@ -348,6 +352,14 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 Log.e(TAG, "Error in error callback", e)
             }
         }
+        settlePromise { it.reject(Exception("${errorType.name}: $message")) }
+    }
+
+    /** Answers the caller of startListeningWithPromise, once. */
+    private fun settlePromise(answer: (Promise<String>) -> Unit) {
+        val promise = pendingPromise ?: return
+        pendingPromise = null
+        answer(promise)
     }
 
     private fun cleanup() {
@@ -362,13 +374,11 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         hardStopHandler = null
     }
 
-    private fun setupTimeoutWithPromise(timeoutMs: Long, promise: Promise<String>) {
+    private fun setupPromiseTimeout(timeoutMs: Long) {
         timeoutHandler = Handler(Looper.getMainLooper())
         timeoutRunnable = Runnable {
             Log.w(TAG, "UI/promise timeout after ${timeoutMs}ms")
-            try {
-                promise.reject(Exception("SMS retrieval UI timeout"))
-            } catch (_: Exception) {}
+            settlePromise { it.reject(Exception("SMS retrieval UI timeout")) }
         }
         timeoutHandler?.postDelayed(timeoutRunnable!!, timeoutMs)
     }
