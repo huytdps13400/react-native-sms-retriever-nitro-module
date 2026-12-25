@@ -44,17 +44,26 @@ export const TurboModuleSMSRetriever: TurboModuleSMSRetrieverInterface = {
   getStatus: () => SMSRetrieverModule.getStatus(),
 
   onSMSRetrieved: (callback: (otp: string) => void) => {
-    const subscription = eventEmitter.addListener('onSMSRetrieved', callback as any);
+    const subscription = eventEmitter.addListener(
+      'onSMSRetrieved',
+      callback as any
+    );
     return () => subscription.remove();
   },
 
   onSMSReceived: (callback: (message: string) => void) => {
-    const subscription = eventEmitter.addListener('onSMSReceived', callback as any);
+    const subscription = eventEmitter.addListener(
+      'onSMSReceived',
+      callback as any
+    );
     return () => subscription.remove();
   },
 
   onSMSError: (callback: (error: SMSError) => void) => {
-    const subscription = eventEmitter.addListener('onSMSError', callback as any);
+    const subscription = eventEmitter.addListener(
+      'onSMSError',
+      callback as any
+    );
     return () => subscription.remove();
   },
 };
