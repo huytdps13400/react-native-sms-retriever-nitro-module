@@ -385,14 +385,22 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         if (isRegisteredField) return
         try {
             val intentFilter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+            // Only Google Play services holds this permission, so no other app can send a fake message.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 context.registerReceiver(
                     smsBroadcastReceiver,
                     intentFilter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null,
                     Context.RECEIVER_EXPORTED
                 )
             } else {
-                context.registerReceiver(smsBroadcastReceiver, intentFilter)
+                context.registerReceiver(
+                    smsBroadcastReceiver,
+                    intentFilter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null
+                )
             }
             isRegisteredField = true
             Log.d(TAG, "SMS BroadcastReceiver registered successfully")

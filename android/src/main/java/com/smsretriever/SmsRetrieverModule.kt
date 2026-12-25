@@ -239,14 +239,22 @@ class SMSRetrieverModule(reactContext: ReactApplicationContext) : NativeSmsRetri
         if (isRegistered) return
         try {
             val filter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+            // Only Google Play services holds this permission, so no other app can send a fake message.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 reactApplicationContext.registerReceiver(
                     smsBroadcastReceiver,
                     filter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null,
                     Context.RECEIVER_EXPORTED
                 )
             } else {
-                reactApplicationContext.registerReceiver(smsBroadcastReceiver, filter)
+                reactApplicationContext.registerReceiver(
+                    smsBroadcastReceiver,
+                    filter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null
+                )
             }
             isRegistered = true
             Log.d(TAG, "SMS BroadcastReceiver registered successfully")
