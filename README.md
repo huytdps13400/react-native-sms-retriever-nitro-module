@@ -41,6 +41,11 @@ bun add @huymobile/react-native-sms-retriever-nitro-module
 
 The library uses autolinking, so no additional setup is required for React Native 0.76+.
 
+It needs no SMS permission. In versions up to 1.1.0 the Expo config plugin added `READ_SMS` and `RECEIVE_SMS`, which the
+SMS Retriever API does not use and which Google Play restricts. The plugin no longer adds anything, so you can take it
+out of `plugins`. If your `android` folder was generated with it, run `npx expo prebuild --clean` or delete the two lines
+from `AndroidManifest.xml`, unless another library needs them.
+
 ## Usage
 
 ### Using the Hook (Recommended)
@@ -92,7 +97,7 @@ console.log('App Hash:', appHash);
 // Start listening for SMS
 try {
   const otp = await NativeSMSRetriever.startSMSListenerWithPromise(30000);
-  console.log('OTP received:', otp);
+  await verifyOtp(otp); // your own function: never log the code
 } catch (error) {
   console.error('SMS retrieval failed:', error);
 }
@@ -102,7 +107,7 @@ NativeSMSRetriever.stopSMSListener();
 
 // Listen for events
 const subscription = NativeSMSRetriever.onSMSRetrieved((otp) => {
-  console.log('OTP received via event:', otp);
+  verifyOtp(otp);
 });
 
 // Clean up

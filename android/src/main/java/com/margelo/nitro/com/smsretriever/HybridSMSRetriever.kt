@@ -16,6 +16,7 @@ import com.margelo.nitro.com.smsretriever.HybridSMSRetrieverSpec
 import com.margelo.nitro.com.smsretriever.SMSError
 import com.margelo.nitro.com.smsretriever.SMSStatus
 import com.margelo.nitro.com.smsretriever.SMSErrorType
+import com.margelo.nitro.NitroModules
 import com.margelo.nitro.core.Promise
 import com.smsretriever.AppSignatureHelper
 
@@ -32,7 +33,9 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
 
     private val context: Context
         get() = applicationContext
-            ?: throw IllegalStateException("Context not initialized. Set HybridSMSRetriever.applicationContext in your Module/Application.")
+            // SMSRetrieverModule sets the field above, but React Native only creates it when JavaScript first asks for it.
+            ?: NitroModules.applicationContext?.applicationContext
+            ?: throw IllegalStateException("No application context yet: React Native has not started NitroModules.")
 
     private var isRegisteredField: Boolean = false
     private var isListeningField: Boolean = false
@@ -41,6 +44,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     private var hardStopHandler: Handler? = null
     private var hardStopRunnable: Runnable? = null
     private var retryCountField: Int = 0
+    private var pendingPromise: Promise<String>? = null
 
     private val smsCallbacks = mutableListOf<(String) -> Unit>()
     private val smsReceivedCallbacks = mutableListOf<(String) -> Unit>()
@@ -86,11 +90,11 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                         handleSMSReceived(sms)
                         val otp = extractOTPFromSMS(sms)
                         if (otp.isNullOrBlank()) {
-                            Log.e(TAG, "Could not extract OTP from SMS: $sms")
+                            Log.e(TAG, "Could not extract OTP from SMS")
                             handleError(SMSErrorType.INVALID_SMS_FORMAT, "No valid OTP found in SMS")
                             return
                         }
-                        Log.d(TAG, "OTP extracted successfully: $otp")
+                        Log.d(TAG, "OTP extracted successfully")
                         handleSuccess(otp, fromBroadcast = true)
                     }
 
@@ -178,6 +182,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         }
 
         retryCountField = 0
+        pendingPromise = promise
         Log.d(TAG, "Starting SMS listener with promise support...")
 
         try {
@@ -189,17 +194,17 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 registerBroadcastReceiver()
                 isListeningField = true
                 setupHardStopWindow()
-                setupTimeoutWithPromise(uiTimeout, promise)
+                setupPromiseTimeout(uiTimeout)
                 Log.d(TAG, "SMS listener is now active and waiting for SMS...")
             }
 
             task.addOnFailureListener { exception ->
                 Log.e(TAG, "Failed to start SMS Retriever: ${exception.message}", exception)
-                promise.reject(exception)
+                settlePromise { it.reject(exception) }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Exception starting SMS listener", e)
-            promise.reject(e)
+            settlePromise { it.reject(e) }
         }
 
         return promise
@@ -220,6 +225,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             Log.e(TAG, "Error unregistering SMS BroadcastReceiver", e)
         } finally {
             cleanup()
+            settlePromise { it.reject(Exception("SMS listener was stopped")) }
             Log.d(TAG, "SMS listener stopped")
         }
     }
@@ -273,7 +279,6 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             return null
         }
 
-        Log.d(TAG, "Extracting OTP from SMS: $sms")
 
         val otpPatterns = listOf(
             "\\b\\d{4,6}\\b",
@@ -288,7 +293,6 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
             if (match != null) {
                 val otp = match.groupValues.lastOrNull { it.matches("\\d{4,8}".toRegex()) }
                 if (!otp.isNullOrBlank()) {
-                    Log.d(TAG, "OTP found with pattern '$pattern': $otp")
                     return otp
                 }
             }
@@ -299,7 +303,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     }
 
     private fun handleSMSReceived(message: String) {
-        Log.d(TAG, "Full SMS received: $message")
+        Log.d(TAG, "Full SMS received")
         smsReceivedCallbacks.forEach { callback ->
             try {
                 callback(message)
@@ -310,7 +314,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
     }
 
     private fun handleSuccess(otp: String, fromBroadcast: Boolean) {
-        Log.d(TAG, "SMS retrieval successful: $otp")
+        Log.d(TAG, "SMS retrieval successful")
 
         safeUnregister()
 
@@ -323,6 +327,7 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 Log.e(TAG, "Error in SMS callback", e)
             }
         }
+        settlePromise { it.resolve(otp) }
     }
 
     private fun handleError(errorType: SMSErrorType, message: String) {
@@ -347,6 +352,14 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
                 Log.e(TAG, "Error in error callback", e)
             }
         }
+        settlePromise { it.reject(Exception("${errorType.name}: $message")) }
+    }
+
+    /** Answers the caller of startListeningWithPromise, once. */
+    private fun settlePromise(answer: (Promise<String>) -> Unit) {
+        val promise = pendingPromise ?: return
+        pendingPromise = null
+        answer(promise)
     }
 
     private fun cleanup() {
@@ -361,13 +374,11 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         hardStopHandler = null
     }
 
-    private fun setupTimeoutWithPromise(timeoutMs: Long, promise: Promise<String>) {
+    private fun setupPromiseTimeout(timeoutMs: Long) {
         timeoutHandler = Handler(Looper.getMainLooper())
         timeoutRunnable = Runnable {
             Log.w(TAG, "UI/promise timeout after ${timeoutMs}ms")
-            try {
-                promise.reject(Exception("SMS retrieval UI timeout"))
-            } catch (_: Exception) {}
+            settlePromise { it.reject(Exception("SMS retrieval UI timeout")) }
         }
         timeoutHandler?.postDelayed(timeoutRunnable!!, timeoutMs)
     }
@@ -387,14 +398,22 @@ class HybridSMSRetriever : HybridSMSRetrieverSpec() {
         if (isRegisteredField) return
         try {
             val intentFilter = IntentFilter(SmsRetriever.SMS_RETRIEVED_ACTION)
+            // Only Google Play services holds this permission, so no other app can send a fake message.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 context.registerReceiver(
                     smsBroadcastReceiver,
                     intentFilter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null,
                     Context.RECEIVER_EXPORTED
                 )
             } else {
-                context.registerReceiver(smsBroadcastReceiver, intentFilter)
+                context.registerReceiver(
+                    smsBroadcastReceiver,
+                    intentFilter,
+                    SmsRetriever.SEND_PERMISSION,
+                    null
+                )
             }
             isRegisteredField = true
             Log.d(TAG, "SMS BroadcastReceiver registered successfully")

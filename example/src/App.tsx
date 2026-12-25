@@ -11,7 +11,7 @@ import {
 import { useSMSRetriever } from '@huymobile/react-native-sms-retriever-nitro-module';
 
 export default function App() {
-  const [otp, setOtp] = useState<string>('');
+  const [, setOtp] = useState<string>('');
   const [performanceInfo, setPerformanceInfo] = useState<string>('');
 
   const {
@@ -31,7 +31,6 @@ export default function App() {
     onSuccess: (code: string) => {
       setOtp(code);
       Alert.alert('✅ Success', `OTP received: ${code}`);
-      console.log('✅ OTP received:', code);
     },
     onError: (err: any) => {
       Alert.alert('❌ Error', `${err.type}: ${err.message}`);
@@ -79,7 +78,6 @@ export default function App() {
     );
   }
 
-  console.log('otp', otp, 'smsCode', smsCode, 'appHash', appHash);
   return (
     <ScrollView style={styles.container}>
       <Text style={styles.title}>SMS Retriever Example</Text>
