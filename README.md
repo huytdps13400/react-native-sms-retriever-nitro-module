@@ -31,13 +31,13 @@ For how the API works, how to format the message and what to do on iOS, read [th
 
 ```sh
 # Using npm
-npm install @huymobile/react-native-sms-retriever-nitro-module
+npm install @huymobile/react-native-sms-retriever-nitro-module react-native-nitro-modules
 
 # Using yarn
-yarn add @huymobile/react-native-sms-retriever-nitro-module
+yarn add @huymobile/react-native-sms-retriever-nitro-module react-native-nitro-modules
 
 # Using bun
-bun add @huymobile/react-native-sms-retriever-nitro-module
+bun add @huymobile/react-native-sms-retriever-nitro-module react-native-nitro-modules
 ```
 
 ### Android Setup
@@ -199,7 +199,7 @@ Reading a keystore needs `keytool`, which comes with the JDK.
 - React Native 0.76+ (New Arch)
 - Android API level 19+
 - Google Play Services (for SMS Retriever API)
-- Nitro Modules (optional, for improved performance)
+- `react-native-nitro-modules` 0.35 or newer
 
 ## Troubleshooting
 

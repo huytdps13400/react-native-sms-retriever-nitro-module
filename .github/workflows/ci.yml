@@ -55,7 +55,25 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build package
-        run: yarn prepare
+        run: yarn build
+
+      - name: Check that the package has everything it needs
+        run: |
+          npm pack --dry-run --ignore-scripts --json > pack.json
+          node -e '
+            const files = require("./pack.json")[0].files.map((file) => file.path);
+            const needed = [
+              "lib/module/index.js",
+              "lib/typescript/src/index.d.ts",
+              "nitrogen/generated/android/NitroSMSRetriever+autolinking.gradle",
+              "scripts/cli.js",
+            ];
+            const missing = needed.filter((file) => !files.includes(file));
+            if (missing.length > 0) {
+              console.error(`Missing from the package: ${missing.join(", ")}`);
+              process.exit(1);
+            }
+          '
 
   build-android:
     runs-on: ubuntu-latest
@@ -108,6 +126,9 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('example/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
+
+      - name: Generate Nitro code
+        run: yarn specs
 
       - name: Build example for Android
         env:
