@@ -2023,6 +2023,8 @@ __metadata:
   peerDependencies:
     react: "*"
     react-native: "*"
+  bin:
+    sms-retriever: scripts/cli.js
   languageName: unknown
   linkType: soft
 
