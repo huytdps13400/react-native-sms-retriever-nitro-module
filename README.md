@@ -14,6 +14,9 @@ A React Native library for Android SMS Retriever API with support for both Nitro
 *Automatic OTP detection without SMS permissions*
 
 </div>
+
+For how the API works, how to format the message and what to do on iOS, read [the guide](https://huytran.cv/open-source/react-native-sms-retriever/).
+
 ## Features
 
 - ✅ **Android SMS Retriever API** - Automatically retrieve SMS messages
@@ -226,4 +229,4 @@ MIT
 
 ---
 
-Made with ❤️ by [huymobile](https://github.com/huytdps13400)
+Made with ❤️ by [Huy Tran](https://huytran.cv) ([huymobile](https://github.com/huytdps13400))
