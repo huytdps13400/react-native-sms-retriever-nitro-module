@@ -2023,6 +2023,7 @@ __metadata:
   peerDependencies:
     react: "*"
     react-native: "*"
+    react-native-nitro-modules: ">=0.35.0"
   bin:
     sms-retriever: scripts/cli.js
   languageName: unknown
@@ -10784,16 +10785,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-nitro-modules@npm:0.29.8":
-  version: 0.29.8
-  resolution: "react-native-nitro-modules@npm:0.29.8"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 54e9ddb7d9c28f39000e9ec06c1ae59fde9dc53454bade6697ae842c4996becd388cdfa1bb0cb504a6ddc25873e1409533a141f94d2f36153bdbf4bf51cf97b1
-  languageName: node
-  linkType: hard
-
 "react-native-nitro-modules@npm:^0.35.2":
   version: 0.35.2
   resolution: "react-native-nitro-modules@npm:0.35.2"
@@ -10835,7 +10826,7 @@ __metadata:
     react-native: 0.81.1
     react-native-builder-bob: ^0.40.13
     react-native-monorepo-config: ^0.1.9
-    react-native-nitro-modules: 0.29.8
+    react-native-nitro-modules: ^0.35.2
     react-native-safe-area-context: ^5.5.2
   languageName: unknown
   linkType: soft

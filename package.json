@@ -129,7 +129,8 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "react-native-nitro-modules": ">=0.35.0"
   },
   "workspaces": [
     "example"
