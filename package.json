@@ -13,8 +13,12 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "sms-retriever": "scripts/cli.js"
+  },
   "files": [
     "src",
+    "scripts",
     "lib",
     "android",
     "nitrogen",
