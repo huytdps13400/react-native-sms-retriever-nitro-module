@@ -130,6 +130,25 @@ Your OTP is 123456 FA+9qCX9VSu
 
 Where `FA+9qCX9VSu` is your app hash (obtained from `getAppHash()`).
 
+### The code is not filled in
+
+The hash depends on the key your app is signed with. A debug build, a release build and the
+app installed from Google Play usually have three different ones, so a message that works
+while you develop can stop working after a release. Run this in your app's folder:
+
+```bash
+npx @huymobile/react-native-sms-retriever-nitro-module doctor \
+  --cert deployment_cert.der \
+  --message "Your OTP is 123456 FA+9qCX9VSu"
+```
+
+It prints the hash of each key, says which builds the message works for, and finds common
+mistakes in it, such as a `+` that turned into a space on the way to your SMS provider.
+
+`deployment_cert.der` is the app signing key certificate, from Play Console > App integrity >
+App signing. If you sign the APK yourself, use `--keystore release.keystore --alias my-key`.
+Reading a keystore needs `keytool`, which comes with the JDK.
+
 ## API Reference
 
 ### useSMSRetriever Hook
@@ -183,7 +202,7 @@ Where `FA+9qCX9VSu` is your app hash (obtained from `getAppHash()`).
 
 ### Common Issues
 
-1. **SMS not detected**: Ensure your SMS contains the app hash at the end
+1. **SMS not detected**: Check the hash with the [`doctor` command](#the-code-is-not-filled-in)
 2. **Timeout errors**: Increase the timeout or check if Google Play Services is available
 3. **Permission errors**: SMS Retriever API doesn't require SMS permissions
 4. **Build errors**: Make sure you're using React Native 0.60+ with autolinking
